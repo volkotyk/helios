@@ -82,4 +82,22 @@ public class LightControlsTest {
         Set<String> sensor=spec.attributes().get("sensor.temperatura_salon");
         assertTrue(sensor==null||!sensor.contains("supported_color_modes"));
     }
+
+    @Test public void presetsComeFromTheLightsOwnEffectList() throws Exception {
+        LightControls c=LightControls.of(light("on","supported_color_modes","[\"hs\"]","effect_list","[\"Scene\",\"Music\",\"off\",\"Scene\",\"\"]","effect","Music"));
+        assertEquals(Arrays.asList("Scene","Music","off"),c.effects);
+        assertEquals("Music",c.effect);assertTrue(c.active("Music"));assertFalse(c.active("Scene"));
+        assertEquals("{\"effect\":\"Scene\"}",c.effectData("Scene").toString());
+        assertNull(c.effectData("Party"));assertNull(c.effectData(null));
+        LightControls none=LightControls.of(light("on","supported_color_modes","[\"hs\"]","effect","Music"));
+        assertTrue(none.effects.isEmpty());assertNull(none.effect);
+        assertTrue(LightControls.of(light("on","effect_list","broken")).effects.isEmpty());
+    }
+
+    @Test public void quickColourMarksTheNearestHueOnlyInColourMode() {
+        assertEquals(3,LightControls.of(light("on","supported_color_modes","[\"hs\"]","color_mode","hs","hs_color","[125,100]")).presetIndex()); // green
+        assertEquals(0,LightControls.of(light("on","supported_color_modes","[\"hs\"]","color_mode","hs","hs_color","[355,90]")).presetIndex()); // red wraps
+        assertEquals(-1,LightControls.of(light("on","supported_color_modes","[\"hs\"]","color_mode","hs","hs_color","[90,100]")).presetIndex()); // between presets
+        assertEquals(-1,LightControls.of(light("on","supported_color_modes","[\"color_temp\",\"hs\"]","color_mode","color_temp","hs_color","[30,40]")).presetIndex());
+    }
 }
