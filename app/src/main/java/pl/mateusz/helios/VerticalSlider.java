@@ -38,7 +38,7 @@ final class VerticalSlider extends View {
 
     @Override protected void onDraw(Canvas c){
         Theme t=Theme.current();
-        float w=getWidth(),h=getHeight(),r=Math.min(w,h)/5f,thumb=Theme.dp(getContext(),6),y=h-h*value/(float)max;
+        float w=getWidth(),h=getHeight(),r=Math.min(w,h)/5f,thumb=Math.max(4f,w/14f),y=h-h*value/(float)max;
         rect.set(0,0,w,h);paint.setStyle(Paint.Style.FILL);
         if(gradient!=null){paint.setShader(new LinearGradient(0,h,0,0,gradient[0],gradient[1],Shader.TileMode.CLAMP));c.drawRoundRect(rect,r,r,paint);paint.setShader(null);}
         else{
