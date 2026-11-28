@@ -2,6 +2,17 @@
 
 Newest entries go at the top. Format: [kb_maintenance_rules.md](rules/kb_maintenance_rules.md) § Log.
 
+## [2026-11-28] feature | light panel v2: fits the screen, quick colours, the light's presets
+- The owner reported on the clock: the hue slider of v0.21.190 was below the screen edge (the panel was taller than 480 units, a Dialog does not scroll) and asked for real colours (green, blue) and the lamp presets, with vertical sliders like the WallPanel more-info.
+- `LightPanel` new layout, about 760 x 416 units, no scroll: header (name, `Włączone` switch, `Zamknij`), then vertical brightness and white temperature sliders (temperature track painted warm to cold), 8 quick colour buttons (`LightControls.PRESET_HUES`, full saturation), and one button per entry of the light's `effect_list` (`off` reads `Bez efektu`). The active colour button gets an outline; the active preset gets the accent fill. The hue slider is removed.
+- New glue view `VerticalSlider` (drawn in code): sends once on release, a refresh does not move it while it is under the finger.
+- `LightControls`: `effect` and `effect_list` added to `ATTRIBUTES`; new `effects`, `effect`, `inColor`, `effectData(name)` (only a name from the light's own list), `active(name)`, `presetIndex()` (nearest preset hue within 15 degrees, colour mode only), `list(json)`. Tests in `LightControlsTest`.
+- New strings `Efekty`, `Bez efektu` in en, de, uk.
+- Security: no new permission or service; `effect` is sent only when the light itself lists the name.
+- Verified in a cloud container without the Android SDK: `javac` against the Robolectric android-all 10 jar and the JUnit suite: 281 tests, the same 10 environment failures as the base commit. Gradle runs in CI. Not checked on a clock: the layout size on the real density, the touch feel of the sliders.
+- roles: Android Developer, Frontend Developer, Localization Translator, QA Engineer
+- fork-only: yes; upstream files touched: `en.json`, `de.json`
+
 ## [2026-11-28] feature | light panel on a long press, menu hold only in the top-left corner
 - Collapsed bar: the 1 s menu hold now starts only in the top-left corner (`TopBar.MENU_CORNER_W/H` = 96 x 72 units, `TopBar.inMenuCorner`). Before, a hold anywhere opened the menu and cancelled the tile under the finger, so tiles had no long press.
 - New pure class `LightControls` (+ `LightControlsTest`): which controls a light supports, from `supported_color_modes` (brightness, `color_temp`, hs/xy/rgb/rgbw/rgbww); current values stay -1 when unknown; service data `brightness_pct` 1-100, `color_temp_kelvin` clamped to the light's range (2000-6500 K when it reports none), `hs_color` [hue, 100]. Never mireds.
