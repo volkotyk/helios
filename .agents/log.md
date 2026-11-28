@@ -4,6 +4,7 @@ Newest entries go at the top. Format: [kb_maintenance_rules.md](rules/kb_mainten
 
 ## [2026-11-28] fix | light panel sized in screen units, not dp
 - The owner's photo of v0.21.192: the panel was cut on the right (switch, close) and at the bottom (presets). Cause: the layout used dp; the clock density is above 1, so 760 dp is wider than the 800-pixel screen.
+- The dialog window now covers the whole screen; a tap on the free space around the panel closes it (the owner could not close it: the close button was off-screen and there was no free space outside the dialog).
 - `LightPanel` now uses its own unit: pixels per 800 x 480 screen unit (`min(long side/800, short side/480)`), for sizes, margins and text. `VerticalSlider` thumb height follows the slider width.
 - Verified: `javac` against android-all 10. Not checked on a clock yet.
 - roles: Android Developer, Frontend Developer

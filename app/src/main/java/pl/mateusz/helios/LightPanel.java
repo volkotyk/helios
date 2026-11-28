@@ -96,13 +96,16 @@ final class LightPanel {
         effectRow=new LinearLayout(a);effectRow.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams er=new LinearLayout.LayoutParams(-1,px(64));er.topMargin=px(8);effectBlock.addView(effectRow,er);
 
-        dialog.setContentView(column);dialog.setCanceledOnTouchOutside(true);
+        // The window covers the whole screen: a tap on the free space around the panel closes it; the panel keeps its own taps.
+        FrameLayout root=new FrameLayout(a);root.setOnClickListener(v->dialog.cancel());column.setClickable(true);
+        root.addView(column,new FrameLayout.LayoutParams(px(760),-2,Gravity.CENTER));
+        dialog.setContentView(root);dialog.setCanceledOnTouchOutside(true);
         if(dialog.getWindow()!=null)dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         refresh();
     }
     void show(){
         dialog.show();
-        if(dialog.getWindow()!=null)dialog.getWindow().setLayout(px(760),-2);
+        if(dialog.getWindow()!=null)dialog.getWindow().setLayout(-1,-1);
     }
 
     /** Re-reads the light; controls work only while HA is live and the light is known. */
