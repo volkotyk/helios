@@ -108,8 +108,9 @@ public final class AssistClient {
                 // The room context changed mid-conversation: finish here, never continue an old conversation under a new device.
                 if(noFollowUp||!Objects.equals(sessionDevice,deviceId.get())){log("follow_up_cancelled","device changed or removed");break;}
                 conversationId=events.conversationId;
-                // ponytail: after every answer listen again without the wake word; HA's continue_conversation only lengthens the window.
-                followUp=events.continueConversation?15000:6000;
+                // Fork: listen again without the wake word only when HA asks a question; an unconditional window chained false wake-ups.
+                followUp=WakeTuning.followUp(events.continueConversation);
+                if(followUp==0){log("follow_up_skipped","no continue_conversation");break;}
             }
             log("test_completed","elapsed_ms="+(SystemClock.elapsedRealtime()-started));state(I18n.t("Gotowe · mikrofon wyłączony"));
         }catch(Exception e){log("test_error",e.getClass().getSimpleName()+": "+e.getMessage());state(I18n.t("Błąd: ")+e.getMessage());}

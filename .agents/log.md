@@ -2,6 +2,15 @@
 
 Newest entries go at the top. Format: [kb_maintenance_rules.md](rules/kb_maintenance_rules.md) § Log.
 
+## [2026-12-08] fix | fewer false wake-ups: stricter wake word, follow-up only on a question
+- The owner reported up to 10 voice sessions a day without "Okay Nabu". HA history of the voice state sensor (2026-12-03..06) shows 5-9 sessions a day, and chains of up to 20 runs in one session (2026-12-06 14:54-14:59).
+- Cause 1 (hypothesis, no transcripts kept): the wake engine used cutoff 0.85, window 5, the most lenient preset of the model. New pure class `WakeTuning`: cutoff 0.95, window 7.
+- Cause 2 (confirmed in source): `AssistClient.runVoice` listened again 6 s after every answer, so TV sound or the clock's own answer started the next run. Now it listens again (15 s) only when HA returns `continue_conversation`; otherwise the session ends (`follow_up_skipped` event).
+- Risk: a real "Okay Nabu" from far away can now be missed. If so, lower `WakeTuning.CUTOFF` to 0.90-0.92.
+- Verified: `WakeTuningTest` with javac + JUnit in a cloud container. Gradle build and lint run in CI. Not checked on a clock.
+- roles: Android Developer, QA Engineer
+- fork-only: yes; upstream files touched: `AssistClient.java`, `WakeWordListener.java`
+
 ## [2026-11-28] fix | light panel sized in screen units, not dp
 - The owner's photo of v0.21.192: the panel was cut on the right (switch, close) and at the bottom (presets). Cause: the layout used dp; the clock density is above 1, so 760 dp is wider than the 800-pixel screen.
 - The dialog window now covers the whole screen; a tap on the free space around the panel closes it (the owner could not close it: the close button was off-screen and there was no free space outside the dialog).
