@@ -49,7 +49,7 @@ final class WakeWordListener {
                 while((n=in.read(bytes))!=-1)out.write(bytes,0,n);
                 model=ByteBuffer.allocateDirect(out.size());model.put(out.toByteArray());model.rewind();
             }
-            engine=MicroWakeWord.nativeCreate(model,16000,10,0.85f,5);
+            engine=MicroWakeWord.nativeCreate(model,16000,10,WakeTuning.CUTOFF,WakeTuning.WINDOW);
             if(engine==0)throw new IllegalStateException("Wake-word engine unavailable");
             if(stopped)return false;
             if(context.checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED)
