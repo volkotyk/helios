@@ -58,7 +58,7 @@ final class DockController {
     }
     private final IBinder connectionListener=new Binder(){
         @Override protected boolean onTransact(int code,Parcel data,Parcel reply,int flags) throws RemoteException {
-            if(code==2){data.enforceInterface(CONNECTION_DESCRIPTOR);int state=data.readInt();padVersion=data.readString();dockConnected=true;charging=null;listener.onDiagnostic("dock_connect","state="+state+" padVersion="+padVersion);}
+            if(code==2){data.enforceInterface(CONNECTION_DESCRIPTOR);int state=data.readInt();padVersion=data.readString();dockConnected=true;charging=null;listener.onDiagnostic("dock_connect","state="+state+" padVersion="+padVersion);main.postDelayed(DockController.this::refreshLamp,RECONNECT_READ_MS);}
             else if(code==3){data.enforceInterface(CONNECTION_DESCRIPTOR);int state=data.readInt();dockConnected=false;charging=null;ledOn=null;ledBrightness=null;listener.onDiagnostic("dock_disconnect","state="+state);}
             else{listener.onDiagnostic("dock_connection_code","code="+code);return super.onTransact(code,data,reply,flags);}
             if(reply!=null)reply.writeNoException();
@@ -119,8 +119,8 @@ final class DockController {
     private void switchLamp(boolean on) throws Exception {
         synchronized(lampLock){
             if(blinking){restore=on;ledOn=on;} // the blink keeps going; this is where the lamp returns afterwards
-            else if(pendingRestore){restore=on;transact(on?OP_TURN_ON:OP_TURN_OFF,null);pendingRestore=false;ledOn=isLedOn();} // the command replaces the owed restore; if it fails, it is what is owed now
-            else{transact(on?OP_TURN_ON:OP_TURN_OFF,null);ledOn=isLedOn();}
+            else if(pendingRestore){restore=on;command(on);pendingRestore=false;ledOn=isLedOn();} // the command replaces the owed restore; if it fails, it is what is owed now
+            else{command(on);ledOn=isLedOn();}
         }
         changed();
     }
@@ -144,8 +144,29 @@ final class DockController {
     /** Under lampLock: the lamp as it was before (or as set during) the blink; owed to the next binder when none is usable now. */
     private void restoreLamp(){
         if(restore==null)return; // never read, so never touched: no tick runs without a binder
-        if(binder!=null&&unavailable==null)try{transact(restore?OP_TURN_ON:OP_TURN_OFF,null);ledOn=restore;return;}catch(Exception ignored){}
+        if(binder!=null&&unavailable==null)try{command(restore);ledOn=restore;return;}catch(Exception ignored){}
         pendingRestore=true;
+    }
+    /** Fork-only: on or off with LampRetry, because the OEM binder can refuse one call and accept the next. */
+    private void command(boolean on) throws Exception {LampRetry.run(()->{transact(on?OP_TURN_ON:OP_TURN_OFF,null);return null;},Thread::sleep);}
+    /** Fork-only: time for the OEM to settle after a dock connect before the lamp is read. */
+    private static final long RECONNECT_READ_MS=1000;
+    /**
+     * Fork-only: a dock disconnect clears the lamp state, and the connect callback does not read it again, so HA keeps
+     * the lamp unavailable and refuses commands until the binder restarts. Read it again, as onServiceConnected does.
+     */
+    private void refreshLamp(){
+        synchronized(lampLock){
+            if(stopped||binder==null||unavailable!=null||!Boolean.TRUE.equals(dockConnected))return;
+            try{
+                if(blinking){if(restore!=null)ledOn=restore;} // mid-blink the hardware shows a phase, not the state
+                else if(pendingRestore&&restore!=null){command(restore);ledOn=restore;pendingRestore=false;}
+                else ledOn=LampRetry.run(this::isLedOn,Thread::sleep);
+                if(ledBrightness==null)ledBrightness=DEFAULT_LEVEL;
+                listener.onDiagnostic("dock_lamp_refresh","ledOn="+ledOn);
+            }catch(Exception e){listener.onDiagnostic("dock_lamp_refresh_error",e.toString());}
+        }
+        changed();
     }
     /** Sets the level (1..10) and remembers it as the accepted setpoint; the OEM exposes no brightness readback. */
     void setBrightness(int level) throws Exception {

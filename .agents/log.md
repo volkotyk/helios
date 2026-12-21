@@ -2,6 +2,16 @@
 
 Newest entries go at the top. Format: [kb_maintenance_rules.md](rules/kb_maintenance_rules.md) § Log.
 
+## [2026-12-21] fix | dock lamp: read it again after a dock reconnect, retry on/off
+- Incident 2026-12-21 (HA history and error log): the dock lamp stayed on and the dock button did nothing. HA `light.toggle` at 08:53 and 08:59 returned `Helios refused the command: error NullPointerException`; the exception came from the OEM binder through `reply.readException()`. The dock disconnected and connected again at 09:08, 10:12 and 10:16.
+- Cause 1 (confirmed in source): `dock_disconnect` clears `ledOn`, and `dock_connect` does not read it again. HA showed the lamp unavailable and refused commands until the binder restarted (a power cycle fixed it).
+- Cause 2 (hypothesis, no device log): the wake-word wink (`HeliosService.blinkLamp`) turned the lamp on, the OEM refused the second call, and the error was ignored, so the lamp stayed on.
+- Fix: `dock_connect` posts `DockController.refreshLamp` after 1 s; it reads `isLedOn` (or keeps the blink restore state). New pure class `LampRetry`: on/off and the reconnect read run up to 3 times, 300 ms apart (`switchLamp`, `restoreLamp`). `LampRetryTest` covers it.
+- Risk: a retry sleeps under `lampLock`; on the main thread (reconnect read) the worst case is 600 ms. A permanent OEM failure still needs a restart.
+- Verified: `javac` of `DockController` and `LampRetry` against android.jar, `LampRetryTest` 3/3 with JUnit. Local Gradle could not start (loopback refused in the sandbox); Gradle test, build and lint run in CI. Not checked on a clock.
+- roles: Android Developer, Debugger, QA Engineer
+- fork-only: yes; upstream files touched: `DockController.java`
+
 ## [2026-12-08] fix | fewer false wake-ups: stricter wake word, follow-up only on a question
 - The owner reported up to 10 voice sessions a day without "Okay Nabu". HA history of the voice state sensor (2026-12-03..06) shows 5-9 sessions a day, and chains of up to 20 runs in one session (2026-12-06 14:54-14:59).
 - Cause 1 (hypothesis, no transcripts kept): the wake engine used cutoff 0.85, window 5, the most lenient preset of the model. New pure class `WakeTuning`: cutoff 0.95, window 7.
