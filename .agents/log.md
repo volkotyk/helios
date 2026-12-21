@@ -2,6 +2,16 @@
 
 Newest entries go at the top. Format: [kb_maintenance_rules.md](rules/kb_maintenance_rules.md) § Log.
 
+## [2026-12-21] feature | menu entry "Uruchom ponownie Heliosa"
+- The owner asked for a clock reboot in the menu. Helios is an ordinary app: Android lets only a system app reboot, and the sc2t tools bridge has no reboot operation. A Helios restart is what cleared the stuck dock lamp on 2026-12-21, so the menu gets that instead.
+- New glue class `AppRestart`: sets an alarm for `MainActivity` (2.2 s), stops `HeliosService`, finishes the activities, ends the process after 700 ms. The HOME role also brings Helios back.
+- `NavigationMenu`: entry after `Aplikacje`, with a confirm dialog; refused while an update installs.
+- New strings in en, de, uk: `Uruchom ponownie Heliosa`, `Uruchomić Heliosa ponownie?`, `Uruchom ponownie`, `Trwa aktualizacja Heliosa. Spróbuj później.`
+- Risk: Android 10 can block the alarm activity start in the background; then the HOME role restarts Helios (hypothesis, not checked on a clock).
+- Verified: CI (Gradle test, lint, build). Not checked on a clock.
+- roles: Android Developer, Localization Translator
+- fork-only: yes; upstream files touched: `NavigationMenu.java`, `en.json`, `de.json`
+
 ## [2026-12-21] fix | dock lamp: read it again after a dock reconnect, retry on/off
 - Incident 2026-12-21 (HA history and error log): the dock lamp stayed on and the dock button did nothing. HA `light.toggle` at 08:53 and 08:59 returned `Helios refused the command: error NullPointerException`; the exception came from the OEM binder through `reply.readException()`. The dock disconnected and connected again at 09:08, 10:12 and 10:16.
 - Cause 1 (confirmed in source): `dock_disconnect` clears `ledOn`, and `dock_connect` does not read it again. HA showed the lamp unavailable and refused commands until the binder restarted (a power cycle fixed it).
