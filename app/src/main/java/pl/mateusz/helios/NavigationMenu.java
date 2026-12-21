@@ -72,6 +72,7 @@ final class NavigationMenu {
         button(rows,I18n.t("Dostępność"),()->open(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
         button(rows,I18n.t("Ekran główny"),()->open(new Intent(Settings.ACTION_HOME_SETTINGS)));
         button(rows,I18n.t("Aplikacje"),this::apps);
+        button(rows,I18n.t("Uruchom ponownie Heliosa"),this::restart); // fork-only (AppRestart)
         Button update=button(rows,actions.updateLabel(),()->{close();actions.update();});
         update.setEnabled(!updateBusy.getAsBoolean()); // the menu is rebuilt on every open and busy() is computed on demand, so this is always current
         Button updateCheck=button(rows,actions.updateCheckLabel(),()->{});
@@ -130,6 +131,13 @@ final class NavigationMenu {
             ResolveInfo selected=entries.get(index);
             open(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setClassName(selected.activityInfo.packageName,selected.activityInfo.name));
         }).setNegativeButton(I18n.t("Wróć"),null).show();
+    }
+    /** Fork-only: asks first, and refuses while an update installs, because the restart ends the process. */
+    private void restart(){
+        if(updateBusy.getAsBoolean()){Toast.makeText(activity,I18n.t("Trwa aktualizacja Heliosa. Spróbuj później."),Toast.LENGTH_LONG).show();return;}
+        new AlertDialog.Builder(activity).setTitle(I18n.t("Uruchomić Heliosa ponownie?"))
+            .setPositiveButton(I18n.t("Uruchom ponownie"),(d,w)->{close();AppRestart.run(activity);})
+            .setNegativeButton(I18n.t("Wróć"),null).show();
     }
     private void unavailable(){Toast.makeText(activity,I18n.t("Zegar nie udostępnia tego ekranu lub aplikacji."),Toast.LENGTH_LONG).show();}
     void close(){if(dialog!=null){dialog.dismiss();dialog=null;}}

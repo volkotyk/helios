@@ -523,5 +523,9 @@
   "Kolor": "Farbe",
   "Temperatura bieli: ": "Farbtemperatur: ",
   "Efekty": "Effekte",
-  "Bez efektu": "Kein Effekt"
+  "Bez efektu": "Kein Effekt",
+  "Uruchom ponownie Heliosa": "Helios neu starten",
+  "Uruchomić Heliosa ponownie?": "Helios neu starten?",
+  "Uruchom ponownie": "Neu starten",
+  "Trwa aktualizacja Heliosa. Spróbuj później.": "Ein Helios-Update läuft. Versuche es später erneut."
 }
